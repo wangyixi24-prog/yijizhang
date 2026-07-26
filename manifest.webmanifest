@@ -1,0 +1,33 @@
+{
+  "name": "一句账｜iPhone 独立记账",
+  "short_name": "一句账",
+  "description": "无需服务器账号，数据仅保存在 iPhone 本机的语音、截图与账单导入记账网页 App",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f5ef",
+  "theme_color": "#f5f5ef",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "id": "./",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "categories": [
+    "finance",
+    "productivity"
+  ]
+}

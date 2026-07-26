@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f7f7f2" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#111310" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="一句账" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="description" content="iPhone 本地语音、截图和账单导入记账网页 App" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>一句账｜iPhone 独立版</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">iPhone 独立记账 · 数据不上传</p>
+        <h1>一句账</h1>
+      </div>
+      <button id="themeBtn" class="icon-btn" type="button" aria-label="切换深色模式">◐</button>
+    </header>
+
+    <main>
+      <section id="homeView" class="view active">
+        <div class="summary-card">
+          <div><span>本月支出</span><strong id="monthExpense">¥0.00</strong></div>
+          <div><span>本月收入</span><strong id="monthIncome">¥0.00</strong></div>
+          <div><span>本月结余</span><strong id="monthBalance">¥0.00</strong></div>
+        </div>
+
+        <section class="voice-card">
+          <div class="voice-orb" aria-hidden="true">🎙️</div>
+          <h2>说一句，就记一笔</h2>
+          <p class="hint">例：昨天午饭38，微信付的</p>
+          <button id="voiceBtn" class="primary-btn" type="button">开始语音</button>
+          <button id="keyboardBtn" class="secondary-btn" type="button">用键盘听写</button>
+          <textarea id="rawInput" rows="3" placeholder="也可以直接输入：工资到账8000"></textarea>
+          <button id="parseBtn" class="wide-btn" type="button">识别账目</button>
+          <p id="voiceStatus" class="status-text" aria-live="polite"></p>
+        </section>
+
+        <section class="section-block">
+          <div class="section-title-row">
+            <h2>最近记录</h2>
+            <button class="text-btn" data-nav="records" type="button">查看全部</button>
+          </div>
+          <div id="recentList" class="record-list empty-state">还没有账目</div>
+        </section>
+      </section>
+
+      <section id="autoView" class="view">
+        <div class="section-title-row page-title"><h2>自动记账</h2></div>
+
+        <div class="notice-card">
+          <strong>可实际使用的自动方式</strong>
+          <p>截图可通过苹果快捷指令提取文字后自动送入；也可导入微信、支付宝或银行卡账单，或识别银行扣款通知。</p>
+        </div>
+
+        <section class="auto-card screenshot-card">
+          <div class="step-title"><span>1</span><div><h3>截图＋苹果快捷指令</h3><p>快捷指令在 iPhone 本机提取截图文字，一句账负责识别金额、商户和账户。</p></div></div>
+          <textarea id="screenshotTextInput" rows="7" placeholder="也可先在照片中用“实况文本”复制截图文字，再粘贴到这里。"></textarea>
+          <div class="inline-actions">
+            <button id="parseScreenshotBtn" class="wide-btn" type="button">识别截图文字</button>
+            <button id="copyShortcutURLBtn" class="secondary-action-btn" type="button">复制背面快捷指令链接</button>
+          </div>
+          <details class="shortcut-guide">
+            <summary>背面敲两下自动截图记账怎么设置</summary>
+            <ol>
+              <li>打开“快捷指令”App，新建快捷指令，名称填写“背面截图记账”。</li>
+              <li>添加第1个操作“截屏”或“拍摄截屏”，它会截取当前微信、支付宝或银行页面。</li>
+              <li>添加第2个操作“从图像中提取文本”，输入选择上一步的“截屏”。</li>
+              <li>添加第3个操作“URL 编码”，输入选择上一步的“提取的文本”。</li>
+              <li>点击下方“复制背面快捷指令链接”，再添加第4个操作“文本”：先粘贴链接前缀，然后在最后一个等号后插入彩色变量“URL 编码的文本”，中间不要空格或换行。</li>
+              <li>添加第5个操作“打开 URL”，输入选择上一步的“文本”。</li>
+              <li>打开 iPhone“设置”→“辅助功能”→“触控”→“轻点背面”→“轻点两下”，选择“背面截图记账”。</li>
+              <li>以后停留在交易详情页，敲手机背面两下，一句账就会自动截图、识别并打开导入预览。</li>
+            </ol>
+            <code id="shortcutURLPreview"></code>
+          </details>
+        </section>
+
+        <section class="auto-card">
+          <div class="step-title"><span>2</span><div><h3>导入支付账单</h3><p>支持 CSV、TXT；Excel 文件请先另存为 CSV。</p></div></div>
+          <label class="stack-label">账单来源
+            <select id="statementSource">
+              <option value="auto">自动识别</option>
+              <option value="微信">微信</option>
+              <option value="支付宝">支付宝</option>
+              <option value="银行卡">银行卡</option>
+            </select>
+          </label>
+          <label class="upload-box">
+            <span>选择账单文件</span>
+            <small>微信 / 支付宝 / 银行 CSV、TXT</small>
+            <input id="statementInput" type="file" accept=".csv,.txt,text/csv,text/plain" />
+          </label>
+          <label class="check-row"><input id="skipTransfers" type="checkbox" checked /> <span>忽略充值、提现、还款和账户互转</span></label>
+        </section>
+
+        <section class="auto-card">
+          <div class="step-title"><span>3</span><div><h3>识别付款通知</h3><p>可粘贴一条或多条银行短信、微信或支付宝付款通知。</p></div></div>
+          <textarea id="noticeInput" rows="6" placeholder="例：【招商银行】您尾号1234账户07月26日09:32消费人民币38.00元，商户：美团。"></textarea>
+          <button id="parseNoticeBtn" class="wide-btn" type="button">识别通知</button>
+        </section>
+
+        <section id="importPreviewSection" class="auto-card hidden">
+          <div class="section-title-row">
+            <div><h3>导入预览</h3><p id="importSummary" class="subtle"></p><p class="duplicate-help">“已存在”表示交易单号或精确时间相同；“可能重复”只作提醒，仍可勾选导入。</p></div>
+            <button id="clearPreviewBtn" class="text-btn" type="button">清空</button>
+          </div>
+          <label class="check-row preview-select"><input id="selectAllImports" type="checkbox" checked /> <span>选择全部可导入账目</span></label>
+          <div id="importPreviewList" class="import-preview-list"></div>
+          <button id="confirmImportBtn" class="primary-btn full-btn" type="button">导入所选账目</button>
+        </section>
+
+        <div class="tip-card">
+          <h3>关于“实时自动”</h3>
+          <p>iPhone 不允许本网页直接读取微信、支付宝或银行 App 内部交易。截图方案由苹果快捷指令在本机提取文字，再打开一句账生成导入预览；不会绕过系统权限。</p>
+        </div>
+      </section>
+
+      <section id="recordsView" class="view">
+        <div class="section-title-row page-title">
+          <h2>账目明细</h2>
+          <button id="manualAddBtn" class="small-btn" type="button">＋ 手动记账</button>
+        </div>
+        <div class="filters">
+          <input id="monthFilter" type="month" />
+          <select id="typeFilter">
+            <option value="all">全部类型</option>
+            <option value="expense">仅支出</option>
+            <option value="income">仅收入</option>
+          </select>
+          <input id="searchFilter" type="search" placeholder="搜索备注或分类" />
+        </div>
+        <div id="allRecordsList" class="record-list empty-state">还没有账目</div>
+      </section>
+
+      <section id="statsView" class="view">
+        <div class="section-title-row page-title"><h2>月度统计</h2></div>
+        <div class="summary-card compact">
+          <div><span>收入</span><strong id="statsIncome">¥0.00</strong></div>
+          <div><span>支出</span><strong id="statsExpense">¥0.00</strong></div>
+          <div><span>结余</span><strong id="statsBalance">¥0.00</strong></div>
+        </div>
+        <section class="section-block">
+          <h3>分类扇形图</h3>
+          <div class="pie-wrap">
+            <canvas id="categoryPie" width="220" height="220" aria-label="分类支出扇形图"></canvas>
+            <div id="pieLegend" class="pie-legend empty-state">暂无支出数据</div>
+          </div>
+        </section>
+        <section class="section-block">
+          <h3>分类支出</h3>
+          <div id="categoryBars" class="bar-list empty-state">暂无支出数据</div>
+        </section>
+      </section>
+
+      <section id="settingsView" class="view">
+        <div class="section-title-row page-title"><h2>设置与备份</h2></div>
+        <div class="settings-card">
+          <button id="exportBtn" class="settings-row" type="button"><span>导出 CSV 备份</span><b>›</b></button>
+          <label class="settings-row file-row"><span>导入一句账备份</span><b>›</b><input id="importInput" type="file" accept=".csv,text/csv" /></label>
+          <button id="forceUpdateBtn" class="settings-row" type="button"><span>强制更新到最新版</span><b>›</b></button>
+          <button id="demoBtn" class="settings-row" type="button"><span>添加三条示例账目</span><b>›</b></button>
+          <button id="clearBtn" class="settings-row danger" type="button"><span>清空全部数据</span><b>›</b></button>
+        </div>
+        <p id="versionText" class="version-text">当前版本 V13.0.0</p>
+        <div class="tip-card">
+          <h3>添加到 iPhone 主屏幕</h3>
+          <p>用 iPhone Safari 打开固定 HTTPS 网址 → 点击分享按钮 → “添加到主屏幕”。安装后可脱离 Mac 单独使用，并支持离线打开。</p>
+        </div>
+        <div class="tip-card">
+          <h3>语音使用说明</h3>
+          <p>网页语音不可用时，点击“用键盘听写”，再点 iPhone 键盘右下角的麦克风。该方式最稳定。</p>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="主导航">
+      <button class="nav-btn active" data-view="home" type="button"><span>⌂</span>首页</button>
+      <button class="nav-btn" data-view="auto" type="button"><span>↻</span>自动</button>
+      <button class="nav-btn" data-view="records" type="button"><span>≡</span>明细</button>
+      <button class="nav-btn" data-view="stats" type="button"><span>▥</span>统计</button>
+      <button class="nav-btn" data-view="settings" type="button"><span>⚙</span>设置</button>
+    </nav>
+  </div>
+
+  <dialog id="entryDialog">
+    <form id="entryForm" method="dialog">
+      <div class="dialog-head">
+        <div><p class="eyebrow">识别结果</p><h2 id="dialogTitle">确认账目</h2></div>
+        <button id="closeDialogBtn" class="icon-btn" value="cancel" type="button">×</button>
+      </div>
+      <input id="editId" type="hidden" />
+      <label>收支类型
+        <select id="entryType"><option value="expense">支出</option><option value="income">收入</option></select>
+      </label>
+      <label>金额（元）<input id="entryAmount" inputmode="decimal" type="number" min="0" step="0.01" required /></label>
+      <label>分类
+        <select id="entryCategory">
+          <option>餐饮</option><option>交通</option><option>购物</option><option>医疗</option><option>住房</option><option>日用品</option><option>娱乐</option><option>学习</option><option>人情往来</option><option>工资</option><option>业务收入</option><option>其他收入</option><option>其他支出</option>
+        </select>
+      </label>
+      <label>账户
+        <select id="entryAccount"><option>微信</option><option>支付宝</option><option>银行卡</option><option>信用卡</option><option>现金</option><option>其他</option></select>
+      </label>
+      <label>日期<input id="entryDate" type="date" required /></label>
+      <label>简短备注 <span class="field-hint">（已自动精简，可修改）</span><input id="entryNote" type="text" maxlength="100" /></label>
+      <label>原始语句 <span class="field-hint">（仅供核对）</span><textarea id="entryRaw" rows="2"></textarea></label>
+      <div class="dialog-actions">
+        <button id="deleteEntryBtn" class="danger-btn hidden" type="button">删除</button>
+        <button class="primary-btn" value="default" type="submit">确认保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js" defer></script>
+</body>
+</html>
